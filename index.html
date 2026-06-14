@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayArcade — Free Online Games</title>
+<style>
+  :root {
+    --bg: #0b0c14;
+    --bg-card: #15161f;
+    --bg-card-hover: #1c1e2c;
+    --text: #f5f6fa;
+    --text-dim: #9396a8;
+    --border: #262838;
+    --accent: #ffd23f;
+    --accent2: #ff5e7e;
+    --accent3: #5ee6c8;
+    --grad: linear-gradient(135deg, #ff5e7e 0%, #ffd23f 100%);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ambient glow blobs */
+  .blob {
+    position: fixed; border-radius: 50%; filter: blur(90px);
+    opacity: 0.25; pointer-events: none; z-index: 0;
+  }
+  .blob1 { width: 420px; height: 420px; background: #ff5e7e; top: -120px; left: -100px; }
+  .blob2 { width: 380px; height: 380px; background: #5ee6c8; top: 40%; right: -120px; }
+  .blob3 { width: 320px; height: 320px; background: #ffd23f; bottom: -100px; left: 30%; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px;
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 20, 0.7);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-size: 24px; font-weight: 800; letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo .badge {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--grad);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: #1a1a1a;
+    box-shadow: 0 4px 16px rgba(255, 94, 126, 0.35);
+  }
+  .logo span { color: var(--accent3); }
+
+  nav { display: flex; align-items: center; gap: 28px; }
+  nav a {
+    color: var(--text-dim); text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: color 0.2s ease;
+    position: relative;
+  }
+  nav a::after {
+    content: ''; position: absolute; left: 0; bottom: -6px; width: 0; height: 2px;
+    background: var(--grad); transition: width 0.25s ease; border-radius: 2px;
+  }
+  nav a:hover { color: var(--text); }
+  nav a:hover::after { width: 100%; }
+
+  main { position: relative; z-index: 1; padding: 0 32px 64px; max-width: 1180px; margin: 0 auto; }
+
+  /* Hero */
+  .hero {
+    text-align: center; padding: 72px 16px 56px;
+  }
+  .hero .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent3);
+    background: rgba(94, 230, 200, 0.08);
+    border: 1px solid rgba(94, 230, 200, 0.25);
+    padding: 6px 16px; border-radius: 999px;
+    margin-bottom: 20px;
+  }
+  .hero .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent3);
+    animation: blink 1.6s infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(94,230,200,0.6); }
+    50% { opacity: 0.5; box-shadow: 0 0 0 4px rgba(94,230,200,0); }
+  }
+  .hero h1 {
+    font-size: 52px; font-weight: 800; line-height: 1.1; margin-bottom: 16px;
+    letter-spacing: -1px;
+  }
+  .hero h1 .grad-text {
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p {
+    color: var(--text-dim); font-size: 17px; max-width: 460px; margin: 0 auto;
+  }
+  .hero-cta {
+    margin-top: 28px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  }
+  .btn-primary, .btn-secondary {
+    padding: 13px 28px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    text-decoration: none; cursor: pointer; border: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: var(--grad); color: #1a1a1a;
+    box-shadow: 0 8px 24px rgba(255, 94, 126, 0.3);
+  }
+  .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 12px 32px rgba(255, 94, 126, 0.4); }
+  .btn-secondary {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent3); color: var(--accent3); transform: translateY(-3px); }
+
+  /* Section heading */
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 56px 0 22px;
+  }
+  .section-head h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.3px;
+  }
+  .section-head .pill {
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 6px 14px; border-radius: 999px;
+  }
+
+  /* Game grid */
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+  }
+  .game-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+    position: relative;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+  }
+  .game-card:hover {
+    transform: translateY(-8px) scale(1.015);
+    border-color: rgba(255, 210, 63, 0.4);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,210,63,0.08);
+  }
+  .game-card .play-badge {
+    position: absolute; top: 12px; right: 12px;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transform: scale(0.7);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    color: #fff; font-size: 14px;
+  }
+  .game-card:hover .play-badge { opacity: 1; transform: scale(1); }
+
+  .thumb {
+    width: 100%; aspect-ratio: 4/3;
+    background: linear-gradient(160deg, #4ec0ca 0%, #4ec0ca 68%, #ded895 68%);
+    position: relative;
+    overflow: hidden;
+  }
+  .thumb .bird {
+    width: 38px; height: 28px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: absolute; top: 38%; left: 28%;
+    box-shadow: 0 0 0 2px #e0a800;
+    animation: float 2.4s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  .thumb .bird::after {
+    content: '';
+    position: absolute; right: -9px; top: 8px;
+    border-left: 11px solid #ff7b00;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+  .thumb .pipe {
+    position: absolute; width: 28px; background: #73c043; border: 2px solid #4a8a2a;
+  }
+  .thumb .pipe.top { top: 0; height: 34%; right: 18%; }
+  .thumb .pipe.bottom { bottom: 0; height: 30%; right: 18%; }
+
+  .card-info { padding: 14px 16px 18px; }
+  .card-info h3 { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+  .card-info .tags {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .card-info .tag {
+    font-size: 11px; font-weight: 600; color: var(--text-dim);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .card-info .tag.hot {
+    color: #ffb84d; background: rgba(255, 184, 77, 0.08); border-color: rgba(255,184,77,0.25);
+  }
+
+  /* Placeholder cards */
+  .placeholder-card {
+    cursor: default; pointer-events: none;
+  }
+  .placeholder-card .thumb {
+    background: var(--bg-card-hover);
+    display: flex; align-items: center; justify-content: center;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 10px, transparent 10px, transparent 20px);
+  }
+  .placeholder-card .thumb i { font-size: 28px; color: var(--text-dim); opacity: 0.5; }
+  .placeholder-card .card-info h3 { color: var(--text-dim); }
+  .placeholder-card { opacity: 0.55; }
+  .placeholder-card:hover { transform: none; box-shadow: none; }
+
+  /* marquee strip */
+  .marquee {
+    margin-top: 60px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .marquee-track {
+    display: inline-flex;
+    gap: 48px;
+    animation: scroll 22s linear infinite;
+  }
+  .marquee-track span {
+    font-size: 13px; font-weight: 600; color: var(--text-dim);
+    letter-spacing: 1px; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .marquee-track span i { color: var(--accent); font-size: 14px; }
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  footer {
+    text-align: center; padding: 40px 16px; color: var(--text-dim); font-size: 12px;
+    position: relative; z-index: 1;
+  }
+
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 36px; }
+    header { padding: 14px 18px; }
+    nav { gap: 16px; }
+    nav a:nth-child(2) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.1.0/tabler-icons.min.css">
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<header>
+  <div class="logo">
+    <div class="badge">P</div>
+    Play<span>Arcade</span>
+  </div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#games">Games</a>
+    <a href="#">Categories</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="eyebrow"><span class="dot"></span> New game added weekly</div>
+    <h1>Play instantly.<br><span class="grad-text">Zero downloads, pure fun.</span></h1>
+    <p>Jump straight into fast, free browser games — built for quick sessions and endless replays.</p>
+    <div class="hero-cta">
+      <a class="btn-primary" href="game.html?id=sky-hopper"><i class="ti ti-player-play"></i> Play Sky Hopper</a>
+      <a class="btn-secondary" href="#games"><i class="ti ti-grid-dots"></i> Browse all games</a>
+    </div>
+  </div>
+
+  <div id="games" class="section-head">
+    <h2>Featured games</h2>
+    <span class="pill">5 games · more coming</span>
+  </div>
+
+  <div class="game-grid">
+    <a class="game-card" href="game.html?id=sky-hopper">
+      <div class="play-badge"><i class="ti ti-player-play-filled"></i></div>
+      <div class="thumb">
+        <div class="pipe top"></div>
+        <div class="pipe bottom"></div>
+        <div class="bird"></div>
+      </div>
+      <div class="card-info">
+        <h3>Sky Hopper</h3>
+        <div class="tags">
+          <span class="tag hot"><i class="ti ti-flame"></i> Trending</span>
+          <span class="tag">Arcade</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="game-card" href="game-snake.html">
+      <div class="play-badge"><i class="ti ti-player-play-filled"></i></div>
+      <div class="thumb" style="background: #14151f; display: flex; align-items: center; justify-content: center;">
+        <div style="display: flex; gap: 4px;">
+          <div style="width: 14px; height: 14px; border-radius: 4px; background: rgba(94,230,200,0.4);"></div>
+          <div style="width: 14px; height: 14px; border-radius: 4px; background: rgba(94,230,200,0.6);"></div>
+          <div style="width: 14px; height: 14px; border-radius: 4px; background: #5ee6c8; box-shadow: 0 0 12px rgba(94,230,200,0.8);"></div>
+          <div style="width: 14px; height: 14px; border-radius: 4px; background: #ffd23f; box-shadow: 0 0 12px rgba(255,210,63,0.8);"></div>
+        </div>
+      </div>
+      <div class="card-info">
+        <h3>Neon Snake</h3>
+        <div class="tags">
+          <span class="tag hot"><i class="ti ti-flame"></i> New</span>
+          <span class="tag">Arcade</span>
+        </div>
+      </div>
+    </a>
+
+    <div class="game-card placeholder-card">
+      <div class="thumb"><i class="ti ti-2"></i></div>
+      <div class="card-info">
+        <h3>2048</h3>
+        <div class="tags"><span class="tag">Puzzle · soon</span></div>
+      </div>
+    </div>
+
+    <div class="game-card placeholder-card">
+      <div class="thumb"><i class="ti ti-run"></i></div>
+      <div class="card-info">
+        <h3>Runner</h3>
+        <div class="tags"><span class="tag">Endless · soon</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="marquee">
+    <div class="marquee-track">
+      <span><i class="ti ti-bolt"></i> Instant play</span>
+      <span><i class="ti ti-device-gamepad-2"></i> No installs</span>
+      <span><i class="ti ti-mood-smile"></i> Free forever</span>
+      <span><i class="ti ti-trophy"></i> Beat your high score</span>
+      <span><i class="ti ti-devices"></i> Works on mobile</span>
+      <span><i class="ti ti-bolt"></i> Instant play</span>
+      <span><i class="ti ti-device-gamepad-2"></i> No installs</span>
+      <span><i class="ti ti-mood-smile"></i> Free forever</span>
+      <span><i class="ti ti-trophy"></i> Beat your high score</span>
+      <span><i class="ti ti-devices"></i> Works on mobile</span>
+    </div>
+  </div>
+</main>
+
+<footer>
+  &copy; 2026 PlayArcade. All games are property of their respective creators.
+</footer>
+</body>
+</html>

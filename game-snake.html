@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Snake — Play Online | PlayArcade</title>
+<style>
+  :root {
+    --bg: #0b0c14;
+    --bg-card: #15161f;
+    --text: #f5f6fa;
+    --text-dim: #9396a8;
+    --border: #262838;
+    --accent: #ffd23f;
+    --accent2: #ff5e7e;
+    --accent3: #5ee6c8;
+    --grad: linear-gradient(135deg, #ff5e7e 0%, #ffd23f 100%);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .blob {
+    position: fixed; border-radius: 50%; filter: blur(100px);
+    opacity: 0.2; pointer-events: none; z-index: 0;
+  }
+  .blob1 { width: 400px; height: 400px; background: #ff5e7e; top: -140px; right: -100px; }
+  .blob2 { width: 360px; height: 360px; background: #5ee6c8; bottom: -120px; left: -100px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px;
+    backdrop-filter: blur(14px);
+    background: rgba(11, 12, 20, 0.7);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .logo { font-size: 22px; font-weight: 800; text-decoration: none; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .logo .badge {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--grad);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 900; color: #1a1a1a;
+  }
+  .logo span { color: var(--accent3); }
+  .back {
+    color: var(--text-dim); text-decoration: none; font-size: 14px; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    transition: color 0.2s ease;
+  }
+  .back:hover { color: var(--accent3); }
+
+  main {
+    max-width: 980px; margin: 0 auto; padding: 32px 16px 64px;
+    display: flex; flex-direction: column; align-items: center;
+    position: relative; z-index: 1;
+  }
+
+  .title-row {
+    width: 100%; max-width: 460px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .title-row h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .title-row .badge-live {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--accent3);
+    background: rgba(94,230,200,0.08); border: 1px solid rgba(94,230,200,0.25);
+    padding: 5px 12px; border-radius: 999px;
+  }
+  .title-row .badge-live .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent3);
+    animation: blink 1.6s infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .game-frame-wrap {
+    width: 100%; max-width: 460px;
+    aspect-ratio: 1/1;
+    border-radius: 22px;
+    overflow: hidden;
+    position: relative;
+    padding: 4px;
+    background: var(--grad);
+    box-shadow: 0 24px 60px rgba(255, 94, 126, 0.18), 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .game-frame-wrap .inner {
+    width: 100%; height: 100%; border-radius: 18px; overflow: hidden;
+    background: #000;
+  }
+  .game-frame-wrap iframe {
+    width: 100%; height: 100%; border: none; display: block;
+  }
+
+  .ad-slot {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    color: var(--text-dim);
+    font-size: 12px; font-weight: 500;
+    text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .ad-top { max-width: 728px; height: 90px; margin: 0 auto 24px; }
+  .ad-bottom { max-width: 728px; height: 90px; margin: 28px auto 0; }
+  .ad-side { display: none; }
+
+  .game-info {
+    width: 100%; max-width: 460px; margin-top: 24px;
+  }
+  .meta-row {
+    display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .meta-row .tag {
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 5px 13px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .meta-row .tag i { font-size: 14px; }
+  .meta-row .tag.score { color: var(--accent); border-color: rgba(255,210,63,0.25); background: rgba(255,210,63,0.06); }
+
+  .game-info p.desc {
+    color: var(--text-dim); font-size: 14px; line-height: 1.7; margin-bottom: 18px;
+  }
+
+  .controls-box {
+    padding: 16px 18px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 14px; font-size: 13px;
+    color: var(--text-dim); line-height: 1.8;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .controls-box .row { display: flex; align-items: center; gap: 10px; }
+  .controls-box .key {
+    font-family: monospace; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 6px; color: var(--text);
+  }
+  .controls-box strong { color: var(--text); }
+
+  .related-head {
+    width: 100%; max-width: 460px; margin: 36px 0 14px;
+    font-size: 15px; font-weight: 700; color: var(--text-dim);
+  }
+  .related-grid {
+    width: 100%; max-width: 460px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+  .related-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); opacity: 0.6;
+  }
+  .related-card i { font-size: 22px; }
+
+  @media (min-width: 1100px) {
+    main { flex-direction: row; align-items: flex-start; gap: 28px; max-width: 1180px; }
+    .center-col { display: flex; flex-direction: column; align-items: center; flex: 1; }
+    .ad-side {
+      display: flex; width: 200px; height: 520px; flex-shrink: 0; flex-direction: column; gap: 8px; padding: 12px;
+    }
+  }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.1.0/tabler-icons.min.css">
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+
+<header>
+  <a class="logo" href="index.html"><div class="badge">P</div>Play<span>Arcade</span></a>
+  <a class="back" href="index.html"><i class="ti ti-arrow-left"></i> Back to all games</a>
+</header>
+
+<main>
+  <div class="ad-slot ad-side"><i class="ti ti-ad-2"></i> 300x600 ad slot</div>
+
+  <div class="center-col">
+    <div class="ad-slot ad-top"><i class="ti ti-ad-2"></i> 728x90 ad slot</div>
+
+    <div class="title-row">
+      <h1>Neon Snake</h1>
+      <div class="badge-live"><span class="dot"></span> Live</div>
+    </div>
+
+    <div class="game-frame-wrap">
+      <div class="inner">
+        <iframe srcdoc="<!DOCTYPE html>
+<html lang=&quot;en&quot;>
+<head>
+<meta charset=&quot;UTF-8&quot;>
+<meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot;>
+<title>Neon Snake</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0b0c14;
+    font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+    touch-action: none;
+  }
+  #gameContainer {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas {
+    display: block;
+    background: #14151f;
+    max-width: 100vw; max-height: 100vh;
+    image-rendering: pixelated;
+  }
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #score {
+    margin-top: 18px;
+    font-size: 32px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(94,230,200,0.6);
+    user-select: none;
+    letter-spacing: 1px;
+  }
+  #score .label {
+    font-size: 12px; font-weight: 600; color: #9396a8;
+    text-transform: uppercase; letter-spacing: 2px;
+    display: block; text-align: center; margin-bottom: 2px;
+    text-shadow: none;
+  }
+  #overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; text-align: center;
+    background: rgba(11,12,20,0.78);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  #overlay h1 {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 14px;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, #ff5e7e 0%, #ffd23f 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #overlay p {
+    font-size: 14px;
+    color: #b4b6c4;
+    margin: 4px 0;
+    line-height: 1.6;
+  }
+  #overlay .hint {
+    margin-top: 22px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5ee6c8;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  .dpad {
+    position: absolute; bottom: 20px; left: 0; width: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: auto;
+  }
+  .dpad.hidden { display: none; }
+  .dpad-row { display: flex; gap: 6px; }
+  .dpad button {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    border: 1px solid #262838;
+    background: rgba(255,255,255,0.04);
+    color: #f5f6fa;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .dpad button:active { background: rgba(94,230,200,0.18); border-color: #5ee6c8; }
+  #brand {
+    position: absolute; top: 8px; left: 0; width: 100%;
+    text-align: center; font-size: 11px; color: rgba(255,255,255,0.35);
+    user-select: none; pointer-events: none;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div id=&quot;gameContainer&quot;>
+  <canvas id=&quot;canvas&quot; width=&quot;400&quot; height=&quot;400&quot;></canvas>
+  <div id=&quot;ui&quot;>
+    <div id=&quot;brand&quot;>Neon Snake</div>
+    <div id=&quot;score&quot;><span class=&quot;label&quot;>Score</span>0</div>
+  </div>
+  <div id=&quot;overlay&quot;>
+    <h1>NEON SNAKE</h1>
+    <p>Arrow keys or swipe to move</p>
+    <p>Eat the orbs, avoid your own tail</p>
+    <div class=&quot;hint&quot;>Tap to start</div>
+  </div>
+  <div class=&quot;dpad hidden&quot; id=&quot;dpad&quot;>
+    <div class=&quot;dpad-row&quot;>
+      <div style=&quot;width:52px&quot;></div>
+      <button data-dir=&quot;up&quot;>&amp;#9650;</button>
+      <div style=&quot;width:52px&quot;></div>
+    </div>
+    <div class=&quot;dpad-row&quot;>
+      <button data-dir=&quot;left&quot;>&amp;#9664;</button>
+      <button data-dir=&quot;down&quot;>&amp;#9660;</button>
+      <button data-dir=&quot;right&quot;>&amp;#9654;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const overlay = document.getElementById('overlay');
+  const dpad = document.getElementById('dpad');
+
+  const GRID = 20;
+  const CELL = canvas.width / GRID;
+
+  const STATE = { READY: 0, PLAYING: 1, GAMEOVER: 2 };
+  let state = STATE.READY;
+
+  let snake, dir, nextDir, food, score, best, moveTimer, moveInterval;
+
+  try {
+    best = parseInt(localStorage.getItem('neonsnake_best') || '0', 10) || 0;
+  } catch (e) { best = 0; }
+
+  function resetGame() {
+    snake = [
+      { x: 10, y: 10 },
+      { x: 9, y: 10 },
+      { x: 8, y: 10 }
+    ];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    scoreEl.innerHTML = '<span class=&quot;label&quot;>Score</span>0';
+    moveInterval = 130;
+    moveTimer = 0;
+    placeFood();
+  }
+
+  function placeFood() {
+    let valid = false;
+    while (!valid) {
+      food = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+      valid = !snake.some(s => s.x === food.x &amp;&amp; s.y === food.y);
+    }
+  }
+
+  function startGame() {
+    state = STATE.PLAYING;
+    overlay.style.display = 'none';
+  }
+
+  function handleDirInput(nx, ny) {
+    if (state === STATE.READY) startGame();
+    if (state === STATE.GAMEOVER) return;
+    // prevent reversing directly into self
+    if (snake.length > 1 &amp;&amp; nx === -dir.x &amp;&amp; ny === -dir.y) return;
+    nextDir = { x: nx, y: ny };
+  }
+
+  function update(dt) {
+    if (state !== STATE.PLAYING) return;
+    moveTimer += dt;
+    if (moveTimer < moveInterval) return;
+    moveTimer = 0;
+
+    dir = nextDir;
+    const head = snake[0];
+    const newHead = { x: head.x + dir.x, y: head.y + dir.y };
+
+    // wall collision
+    if (newHead.x < 0 || newHead.x >= GRID || newHead.y < 0 || newHead.y >= GRID) {
+      return gameOver();
+    }
+    // self collision
+    if (snake.some(s => s.x === newHead.x &amp;&amp; s.y === newHead.y)) {
+      return gameOver();
+    }
+
+    snake.unshift(newHead);
+
+    if (newHead.x === food.x &amp;&amp; newHead.y === food.y) {
+      score++;
+      scoreEl.innerHTML = '<span class=&quot;label&quot;>Score</span>' + score;
+      if (moveInterval > 60) moveInterval -= 2;
+      placeFood();
+    } else {
+      snake.pop();
+    }
+  }
+
+  function gameOver() {
+    state = STATE.GAMEOVER;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('neonsnake_best', String(best)); } catch (e) {}
+    }
+    overlay.style.display = 'flex';
+    overlay.querySelector('h1').textContent = 'GAME OVER';
+    let line = overlay.querySelector('.scoreline');
+    if (!line) {
+      line = document.createElement('p');
+      line.className = 'scoreline';
+      const hint = overlay.querySelector('.hint');
+      overlay.insertBefore(line, hint);
+    }
+    line.style.color = '#5ee6c8';
+    line.style.fontWeight = '700';
+    line.textContent = 'Score: ' + score + '   Best: ' + best;
+    overlay.querySelector('.hint').textContent = 'Tap to play again';
+  }
+
+  function restart() {
+    resetGame();
+    state = STATE.READY;
+    overlay.querySelector('h1').textContent = 'NEON SNAKE';
+    overlay.querySelector('h1').style.background = 'linear-gradient(135deg, #ff5e7e 0%, #ffd23f 100%)';
+    overlay.querySelector('h1').style.webkitBackgroundClip = 'text';
+    overlay.querySelector('h1').style.backgroundClip = 'text';
+    overlay.querySelector('h1').style.color = 'transparent';
+    overlay.querySelector('.scoreline')?.remove();
+    overlay.querySelector('.hint').textContent = 'Tap to start';
+    overlay.style.display = 'flex';
+  }
+
+  // ---- Drawing ----
+  function drawGrid() {
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= GRID; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * CELL, 0);
+      ctx.lineTo(i * CELL, canvas.height);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i * CELL);
+      ctx.lineTo(canvas.width, i * CELL);
+      ctx.stroke();
+    }
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawSnake() {
+    for (let i = snake.length - 1; i >= 0; i--) {
+      const s = snake[i];
+      const isHead = i === 0;
+      const px = s.x * CELL;
+      const py = s.y * CELL;
+      const pad = isHead ? 1 : 2;
+
+      if (isHead) {
+        ctx.fillStyle = '#5ee6c8';
+        ctx.shadowColor = 'rgba(94,230,200,0.7)';
+        ctx.shadowBlur = 12;
+      } else {
+        const fade = 1 - (i / snake.length) * 0.55;
+        ctx.fillStyle = `rgba(94,230,200,${fade.toFixed(2)})`;
+        ctx.shadowBlur = 0;
+      }
+      roundRectPath(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, 5);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (isHead) {
+        // eyes
+        ctx.fillStyle = '#0b0c14';
+        const eyeSize = CELL * 0.12;
+        let e1x, e1y, e2x, e2y;
+        if (dir.x === 1) { e1x = px + CELL * 0.65; e1y = py + CELL * 0.3; e2x = px + CELL * 0.65; e2y = py + CELL * 0.7; }
+        else if (dir.x === -1) { e1x = px + CELL * 0.35; e1y = py + CELL * 0.3; e2x = px + CELL * 0.35; e2y = py + CELL * 0.7; }
+        else if (dir.y === 1) { e1x = px + CELL * 0.3; e1y = py + CELL * 0.65; e2x = px + CELL * 0.7; e2y = py + CELL * 0.65; }
+        else { e1x = px + CELL * 0.3; e1y = py + CELL * 0.35; e2x = px + CELL * 0.7; e2y = py + CELL * 0.35; }
+        ctx.beginPath();
+        ctx.arc(e1x, e1y, eyeSize, 0, Math.PI * 2);
+        ctx.arc(e2x, e2y, eyeSize, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawFood() {
+    const fx = food.x * CELL + CELL / 2;
+    const fy = food.y * CELL + CELL / 2;
+    const pulse = 1 + Math.sin(Date.now() / 200) * 0.12;
+    ctx.fillStyle = '#ffd23f';
+    ctx.shadowColor = 'rgba(255,210,63,0.8)';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(fx, fy, (CELL * 0.32) * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#14151f';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    drawFood();
+    drawSnake();
+  }
+
+  let lastTime = 0;
+  function loop(timestamp) {
+    const dt = timestamp - lastTime;
+    lastTime = timestamp;
+    update(dt || 16);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Keyboard input
+  window.addEventListener('keydown', function(e) {
+    switch (e.code) {
+      case 'ArrowUp': case 'KeyW': e.preventDefault(); handleDirInput(0, -1); break;
+      case 'ArrowDown': case 'KeyS': e.preventDefault(); handleDirInput(0, 1); break;
+      case 'ArrowLeft': case 'KeyA': e.preventDefault(); handleDirInput(-1, 0); break;
+      case 'ArrowRight': case 'KeyD': e.preventDefault(); handleDirInput(1, 0); break;
+      case 'Space':
+        e.preventDefault();
+        if (state === STATE.GAMEOVER) restart();
+        break;
+    }
+  });
+
+  // Touch / D-pad
+  dpad.classList.remove('hidden');
+  dpad.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      const d = btn.dataset.dir;
+      if (d === 'up') handleDirInput(0, -1);
+      else if (d === 'down') handleDirInput(0, 1);
+      else if (d === 'left') handleDirInput(-1, 0);
+      else if (d === 'right') handleDirInput(1, 0);
+    }, { passive: false });
+    btn.addEventListener('click', function() {
+      const d = btn.dataset.dir;
+      if (d === 'up') handleDirInput(0, -1);
+      else if (d === 'down') handleDirInput(0, 1);
+      else if (d === 'left') handleDirInput(-1, 0);
+      else if (d === 'right') handleDirInput(1, 0);
+    });
+  });
+
+  // swipe support
+  let touchStartX = 0, touchStartY = 0;
+  canvas.addEventListener('touchstart', function(e) {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchend', function(e) {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) < 20 &amp;&amp; Math.abs(dy) < 20) {
+      if (state === STATE.READY) startGame();
+      if (state === STATE.GAMEOVER) restart();
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      handleDirInput(dx > 0 ? 1 : -1, 0);
+    } else {
+      handleDirInput(0, dy > 0 ? 1 : -1);
+    }
+  });
+
+  // overlay click/tap
+  overlay.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    if (state === STATE.READY) startGame();
+    else if (state === STATE.GAMEOVER) restart();
+  });
+  overlay.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    if (state === STATE.READY) startGame();
+    else if (state === STATE.GAMEOVER) restart();
+  }, { passive: false });
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+" title="Neon Snake game" allow="fullscreen" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <div class="game-info">
+      <div class="meta-row">
+        <span class="tag"><i class="ti ti-category"></i> Arcade</span>
+        <span class="tag"><i class="ti ti-eye"></i> 8.1k plays</span>
+        <span class="tag score"><i class="ti ti-trophy"></i> Best score saved locally</span>
+      </div>
+      <p class="desc">
+        Guide the glowing snake around the grid, eat orbs to grow, and avoid
+        crashing into the walls or your own tail. The faster you grow, the
+        faster you move — how long can you survive?
+      </p>
+      <div class="controls-box">
+        <div class="row"><span class="key">&uarr; &darr; &larr; &rarr;</span> or <span class="key">WASD</span> to move</div>
+        <div class="row"><i class="ti ti-hand-click" style="font-size:14px"></i> Swipe or use on-screen arrows on mobile</div>
+        <div class="row"><strong style="color: var(--accent2);"><i class="ti ti-alert-triangle" style="font-size:14px; vertical-align:-2px;"></i> Avoid walls and your own tail</strong></div>
+      </div>
+    </div>
+
+    <div class="related-head">More games</div>
+    <div class="related-grid">
+      <a class="related-card" href="game.html?id=sky-hopper" style="text-decoration:none; opacity: 1;"><i class="ti ti-feather"></i></a>
+      <div class="related-card"><i class="ti ti-2"></i></div>
+      <div class="related-card"><i class="ti ti-run"></i></div>
+    </div>
+
+    <div class="ad-slot ad-bottom"><i class="ti ti-ad-2"></i> 728x90 ad slot</div>
+  </div>
+
+  <div class="ad-slot ad-side"><i class="ti ti-ad-2"></i> 300x600 ad slot</div>
+</main>
+</body>
+</html>
